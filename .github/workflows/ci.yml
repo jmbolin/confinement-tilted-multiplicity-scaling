@@ -1,0 +1,43 @@
+name: Clean Ubuntu Replay (Physics Benchmarks)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  verify-physics:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run clean-environment physics verification
+        run: |
+          python verify_physics.py | tee linux_replay_log.txt
+
+      - name: Assert JSON verification output and record SHA-256
+        run: |
+          python -c "import json; d=json.load(open('results/physics_verification_results.json')); assert d.get('all_assertions_passed') is True, d; print('VERIFIED: all_assertions_passed =', d['all_assertions_passed'])"
+          sha256sum verify_physics.py paper/Confinement_Tilted_Multiplicity_Scaling.pdf paper/Confinement_Tilted_Multiplicity_Scaling.tex results/physics_verification_results.json | tee sha256_manifest_linux.txt
+
+      - name: Upload clean Linux replay artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: physics-clean-linux-replay
+          path: |
+            linux_replay_log.txt
+            sha256_manifest_linux.txt
+            results/physics_verification_results.json

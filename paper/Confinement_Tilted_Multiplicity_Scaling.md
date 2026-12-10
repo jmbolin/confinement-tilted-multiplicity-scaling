@@ -1,0 +1,24 @@
+# Semiclassical Confinement-Tilted Multiplicity Scaling, Harmonic Restoration, and Agmon Localization (Working Preprint — Technical Review Draft)
+
+- Author: Jason Matthew Bolin (ORCID: 0009-0003-6792-0370)
+- Affiliation: JBOSI LLC, Independent Research Division, Stuart and Juno Beach, Florida
+- Date: December 9, 2026
+- Scope: Standalone semiclassical mathematical physics preprint, completely independent of Riemann Hypothesis claims.
+
+## 1. Explicit Operator Hypotheses and Domain
+
+- Assumptions (H1)-(H3): Smooth uniformly positive metric 0 < w_min <= w(t) <= w_max < infinity with bounded w', w''; smooth real Z(t) with discrete finite-multiplicity zeros; and energetic well isolation |gamma^2 - gamma_0^2| >= 2 * delta_0 for local single-well spectra (or symmetric doublet modification when -gamma_0 is also a zero).
+- Friedrichs Self-Adjoint Realization (Proposition 1.2): Form domain Q(H(lambda)) = {u in H^1(R) : t u in L^2, sqrt(w) Z u in L^2}, operator domain D(H(lambda)) = {u in Q(H(lambda)) intersect H^2_loc(R) : H(lambda) u in L^2}, compact resolvent, and purely discrete simple spectrum.
+
+## 2. Main Theorems and Standalone Supporting Lemmas (Technical Review Draft)
+
+- Theorem 2.1 (Off-Center Classical Geometry): Unique local minimum x_* ~ -sgn(gamma_0) * (|gamma_0| / (m c_m^2 lambda_eff))^(1/(2m-1)), well floor depression ~ lambda_eff^(-1/(2m-1)), and shifted curvature V''(x_*) ~ lambda_eff^(+1/(2m-1)).
+- Theorem 3.1 and Lemma 3.2 (Well-Indexed Confinement-Tilted Spectrum and Standalone Uniform Moving-Annulus Agmon Estimate): Lemma 3.2 provides a self-contained proof of uniform exponential decay on the shrinking annulus A_lambda = {R_lambda <= |t - gamma_0| <= 2 R_lambda} for both the global operator H(lambda) (via a compactly supported two-sided Agmon tent weight supported in {R_lambda/2 <= |t - gamma_0| <= 3 R_lambda}) and the Dirichlet restriction H_loc^D(lambda) (via a one-sided weight on I_lambda), under the explicit condition mu(lambda) <= (1/2)(1 - c^2) c_* lambda R_lambda^(2m). This yields explicit L^2 and H^1 decay O(exp(-2 c_2 lambda^(3/2) R_lambda^(m+1))) on A_lambda, giving exponential quasimode error O(exp(-c_3 lambda_eff^((5m-1)/(4m)))) for every m >= 1 (closing the raw IMS operator-norm bound O(lambda_eff^(-3/2)) gap at m = 1). In [gamma_0^2 - delta_0, gamma_0^2 + delta_0], the well-indexed eigenvalues mu_{gamma_0, n}(lambda) satisfy V(x_*) + (2n + 1) * omega_0 * lambda_eff^(-alpha(m)) * (1 + C_drift * x_* + O(lambda_eff^(-beta_2(m)))), with alpha(m) = (4m - 3) / (4m - 2), exact drift coefficient C_drift, beta_2(1) = 3/2, and harmonic ladder ratios -> 2n + 1. These equal the global low-lying eigenvalues if and only if gamma_0 uniquely minimizes gamma^2 over all zeros of Z.
+- Theorem 4.1 and Lemma 4.2 (m_c = 2 Critical Marginality, Translated-Family Rescaling, and Standalone Two-Sided Fixed-Eigenvalue Rate): Formulated explicitly for the translated-well family Z_lambda(t) = Z_0(t - gamma_0(lambda)) with gamma_0(lambda) = eta * |c_2| / sqrt(lambda * w_0). Lemma 4.2 proves both the exponential localization |mu_{gamma_0(lambda), n}(lambda) - mu_n^D(lambda)| = O(exp(-c_3 lambda^(3/4))) (via Lemma 3.2 at R_lambda = lambda^(-1/4)) and the two-sided sharp rate |E_n^lambda - E_n(kappa, eta)| <= C_{kappa, eta, n} lambda^(-1/2) on J_lambda = (-2 s_0^(-1) lambda^(1/4), 2 s_0^(-1) lambda^(1/4)): the upper bound uses truncated eigenfunctions of K(kappa, eta), and the lower bound proves a lambda-uniform super-exponential Agmon bound exp(2 delta (|y| - R_0)_+^3) for the eigenfunctions of K_lambda^D on J_lambda before applying min-max to K(kappa, eta). Second-order Rayleigh-Schrodinger perturbation theory proves the kappa-invariant asymptote E_1/E_0 = 3 - (29/36)*sqrt(2/3)*eta^(-1) + O_kappa(eta^(-5/3)) < 3 for large eta, proving a strict global undershoot minimum below 3 for every w_0 > 0 and c_2 != 0.
+- Theorem 5.1 (Agmon Exponential Upper Bound vs Sharp Symmetric Double-Well Splitting): Separates the proved Agmon weighted H^1 decay estimate on any compact forbidden interval U (with ds_Agmon = w(t)^(3/2) |Z(t)| dt and h = lambda^(-3/2)) from the sharp logarithmic splitting asymptote -ln(mu_1 - mu_0) / lambda^(3/2) -> d_Agmon(-a, a) under explicit Helffer-Sjostrand symmetry and simple-zero hypotheses.
+
+## 3. Reproducible Numerical Benchmarks (verify_physics.py, 0.13s, SHA-256 Provenance)
+
+- Multiplicity exponents (lambda = 10^7 to 10^8, w(t) = 1 + 0.25 cos t): m = 1..4 match 1/2, 5/6, 9/10, 13/14 to 1.88e-8, 1.18e-4, 9.65e-4, 2.19e-3, with tilted E_1/E_0 >= 2.99997 (target 3.0).
+- Exact Rayleigh-Schrodinger cubic-softening check: theory 3 - (29/36)*sqrt(2/3)/200 = 2.99671 vs numerical 2.99669 at eta = 200 (error 2.0e-5).
+- Symmetric double-well Agmon tunneling (Z(t) = t^2 - 0.25, w(t) = 1 + 0.2 cos t): exact d_Agmon = 0.217735 vs differential WKB slope 0.219288 (0.71% relative error).
