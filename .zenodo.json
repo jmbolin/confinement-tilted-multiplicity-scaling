@@ -1,0 +1,27 @@
+{
+  "title": "Semiclassical Confinement-Tilted Multiplicity Scaling, Harmonic Restoration, and Agmon Localization in Variable-Coefficient Multi-Well Sturm-Liouville Operators",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "description": "Standalone semiclassical mathematical physics preprint and reproducible Python spectral verification suite (completely independent of Riemann Hypothesis claims) studying one-dimensional variable-coefficient divergence-form Sturm-Liouville operators H(lambda) = -d/dt[(lambda w(t))^(-2) d/dt] + lambda w(t) Z(t)^2 + t^2 on L^2(R). Establishes: (1) Friedrichs self-adjoint realization and compact resolvent; (2) off-center classical minimum shift, floor depression, and diverging curvature near isolated zeros of multiplicity m >= 1; (3) well-indexed eigenvalues via IMS cutoff R_lambda = lambda_eff^(-1/(4m)), uniform moving-annulus Agmon estimate, explicit variable-mass derivative perturbation and general-m coercivity control, universal exponent alpha(m) = (4m - 3)/(4m - 2), harmonic restoration for m >= 2, and exact three-term drift coefficient C_drift; (4) general-parameter m_c = 2 critical marginality reduction to K(kappa, eta) = -d^2/dy^2 + y^4 + kappa y^2 + 2 eta y (kappa = |c_2|^(-4/3), eta = gamma_0 sqrt(lambda w_0)/|c_2|), two-sided O(lambda^(-1/2)) eigenvalue rate, and kappa-invariant Rayleigh-Schrodinger proof of cubic-softening undershoot E_1/E_0 = 3 - (29/36) sqrt(2/3) eta^(-1) + O_kappa(eta^(-5/3)); and (5) variable-coefficient Agmon weighted H^1 decay (ds_Agmon = w(t)^(3/2)|Z(t)| dt, h = lambda^(-3/2), trap h^(2/3) t^2) and 40-decade symmetric double-well tunneling verified via the exact discrete Green/Herring half-line boundary-flux identity. Clean Ubuntu Linux Python 3.12 replay verified via GitHub Actions.",
+  "creators": [
+    {
+      "name": "Bolin, Jason Matthew",
+      "affiliation": "JBOSI LLC, Independent Research Division",
+      "orcid": "0009-0003-6792-0370"
+    }
+  ],
+  "keywords": [
+    "semiclassical analysis",
+    "Sturm-Liouville operators",
+    "position-dependent effective mass",
+    "harmonic restoration",
+    "Rayleigh-Schrodinger perturbation theory",
+    "Agmon distance",
+    "double-well tunneling",
+    "Herring formula",
+    "mathematical physics"
+  ],
+  "license": "CC-BY-4.0",
+  "access_right": "open",
+  "notes": "Standalone mathematical physics preprint and reproducible verification suite (verify_physics.py and generate_figures.py); clean Ubuntu Python 3.12 replay verified via GitHub Actions. Completely independent of Riemann Hypothesis claims."
+}
