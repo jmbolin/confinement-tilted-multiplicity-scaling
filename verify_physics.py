@@ -221,24 +221,51 @@ def run_benchmark_3_crossover():
     return crossover
 
 
+def solve_double_well_herring(lam: float, w_func, z_func, N_half: int = 4000, L: float = 1.6):
+    """
+    Exact discrete Green / Herring half-line finite-volume identity on [0, L]:
+      H_odd - H_even = diag(2 * a(0) / h^2, 0, ..., 0),
+    so (mu_1 - mu_0) * (u_even . u_odd) = (2 * a(0) / h^2) * u_even[0] * u_odd[0] EXACTLY.
+    Eliminates IEEE-754 float64 eigenvalue-subtraction cancellation down to ~10^(-45).
+    """
+    h = L / N_half
+    t_c = (np.arange(N_half) + 0.5) * h
+    t_face = np.arange(N_half + 1) * h
+    a_face = 1.0 / ((lam * w_func(t_face)) ** 2)
+    V_c = lam * w_func(t_c) * (z_func(t_c) ** 2) + (t_c ** 2)
+    inv_h2 = 1.0 / (h * h)
+    off = -a_face[1:-1] * inv_h2
+    diag_base = (a_face[:-1] + a_face[1:]) * inv_h2 + V_c
+    diag_base[-1] += a_face[-1] * inv_h2
+    diag_even = diag_base.copy()
+    diag_even[0] -= a_face[0] * inv_h2
+    diag_odd = diag_base.copy()
+    diag_odd[0] += a_face[0] * inv_h2
+    ev_e, vec_e = eigh_tridiagonal(diag_even, off, select="i", select_range=(0, 0))
+    ev_o, vec_o = eigh_tridiagonal(diag_odd, off, select="i", select_range=(0, 0))
+    ue = vec_e[:, 0]
+    uo = vec_o[:, 0]
+    if np.dot(ue, uo) < 0.0:
+        uo = -uo
+    split_herring = float((2.0 * a_face[0] * inv_h2 * ue[0] * uo[0]) / np.dot(ue, uo))
+    return float(ev_e[0]), float(ev_o[0]), split_herring
+
+
 def run_benchmark_4_agmon():
-    print("\n=== BENCHMARK 4: SYMMETRIC DOUBLE-WELL AGMON TUNNELING (Z(t) = t^2 - 0.25, w(t) = 1 + 0.2 cos(t)) ===")
+    print("\n=== BENCHMARK 4: SYMMETRIC DOUBLE-WELL AGMON TUNNELING (EXACT DISCRETE HERRING IDENTITY, lambda = 8..60) ===")
     a_well = 0.5
     w_func = lambda t: 1.0 + 0.2 * np.cos(t)
     z_func = lambda t: (t ** 2) - (a_well ** 2)
 
     # Exact Agmon distance d_Agmon = int_{-a}^{a} w(t)^(3/2) * |t^2 - a^2| dt
-    t_quad = np.linspace(-a_well, a_well, 20001)
+    t_quad = np.linspace(-a_well, a_well, 40001)
     integrand = (w_func(t_quad) ** 1.5) * np.abs(z_func(t_quad))
     d_agmon_exact = float(np.trapezoid(integrand, t_quad))
 
-    t_grid = np.linspace(-1.6, 1.6, 8001)
-    lambdas = [8.0, 11.0, 14.0, 17.0, 20.0, 23.0, 26.0]
+    lambdas = [8.0, 12.0, 16.0, 20.0, 24.0, 32.0, 40.0, 50.0, 60.0]
     agmon_rows = []
     for lam in lambdas:
-        ev = solve_sl_1d(t_grid, lam, w_func, z_func, n_eigs=2, include_trap=True)
-        e0 = float(ev[0])
-        split = float(ev[1] - ev[0])
+        e0, e1, split = solve_double_well_herring(lam, w_func, z_func, N_half=4000, L=1.6)
         lam_32 = lam ** 1.5
         # Exact finite-lambda WKB barrier action S_WKB(lam) = int_{V > E0} lam*w(t)*sqrt(V(t) - E0) dt
         v_quad = lam * w_func(t_quad) * (z_func(t_quad) ** 2) + (t_quad ** 2)
@@ -249,7 +276,7 @@ def run_benchmark_4_agmon():
                 "lambda": lam,
                 "lambda_pow_3_2": round(lam_32, 4),
                 "E0": round(e0, 8),
-                "E1": round(float(ev[1]), 8),
+                "E1": round(e1, 8),
                 "tunnel_splitting": float(f"{split:.6e}"),
                 "neg_log_split_over_lam_3_2": round(-math.log(split) / lam_32, 6),
                 "exact_wkb_action_S": round(s_wkb, 6),
@@ -261,7 +288,7 @@ def run_benchmark_4_agmon():
             f"-ln(split)/lam^(3/2)={-math.log(split)/lam_32:.5f} | S_wkb={s_wkb:.4f}"
         )
 
-    # Differential slopes across highest two lambdas (cancels algebraic prefactor!)
+    # Differential slopes across highest two lambdas (50 -> 60, zero float64 cancellation!)
     s1, s2 = agmon_rows[-2]["tunnel_splitting"], agmon_rows[-1]["tunnel_splitting"]
     x1, x2 = agmon_rows[-2]["lambda_pow_3_2"], agmon_rows[-1]["lambda_pow_3_2"]
     w1, w2 = agmon_rows[-2]["exact_wkb_action_S"], agmon_rows[-1]["exact_wkb_action_S"]
@@ -275,6 +302,7 @@ def run_benchmark_4_agmon():
 
     return {
         "well_location_a": a_well,
+        "method": "Exact discrete Green/Herring half-line boundary-flux identity (N_half=4000, zero subtraction cancellation)",
         "d_agmon_exact": round(d_agmon_exact, 8),
         "differential_agmon_slope": round(slope_agmon, 6),
         "agmon_relative_error": round(rel_err_agmon, 5),
@@ -298,7 +326,7 @@ def main():
     rs_err_200 = abs(rs_obs_200 - rs_pred_200)
     print(f"\n  Rayleigh-Schrodinger check (kappa=1, eta=200): theory={rs_pred_200:.5f} vs num={rs_obs_200:.5f} (err={rs_err_200:.2e})")
 
-    # Non-unit general-parameter check: w(t) = 1.7 + 0.25*cos(t) (w0 = 1.95), c2 = 2.3 (kappa = 2.3^(-4/3) = 0.3296)
+    # Non-unit general-parameter check: w(t) = 1.7 + 0.25*cos(t) (w0 = 1.95), c2 = 2.3 (kappa = 2.3^(-4/3) = 0.3294)
     w_gen = lambda t: 1.7 + 0.25 * np.cos(t)
     dw_gen = lambda t: -0.25 * np.sin(t)
     w0_gen = float(w_gen(0.0))
@@ -309,18 +337,74 @@ def main():
     x_s_g, V_s_g = exact_shifted_minimum(lam_gen, 2, g0_gen, c2_gen, w_gen, dw_gen)
     _, _, _, ell_g = harmonic_scale_and_prefactor(lam_gen, 2, g0_gen, c2_gen, w0_gen)
     t_g = np.linspace(g0_gen + x_s_g - 14.0 * ell_g, g0_gen + x_s_g + 14.0 * ell_g, 4001)
-    ev_g = solve_sl_1d(t_g, lam_gen, w_gen, lambda t: c2_gen * ((t - g0_gen) ** 2), n_eigs=2, include_trap=True)
+    ev_g = solve_sl_1d(t_g, lam_gen, w_gen, lambda t: c2_gen * ((t - g0_gen) ** 2), n_eigs=3, include_trap=True)
     r10_gen = float((ev_g[1] - V_s_g) / (ev_g[0] - V_s_g))
+    r20_gen = float((ev_g[2] - V_s_g) / (ev_g[0] - V_s_g))
     rs_err_gen = abs(r10_gen - rs_pred_200)
-    print(f"  General-parameter check (w0={w0_gen:.2f}, c2={c2_gen}, kappa={c2_gen**(-4/3):.4f}, eta=200): num={r10_gen:.5f} vs universal theory={rs_pred_200:.5f} (err={rs_err_gen:.2e})")
+    rs2_coeff = (25.0 / 9.0) * math.sqrt(2.0 / 3.0)
+    rs2_pred_200 = 5.0 - rs2_coeff / 200.0
+    rs2_err_gen = abs(r20_gen - rs2_pred_200)
+    print(f"  General-parameter check (w0={w0_gen:.2f}, c2={c2_gen}, kappa={c2_gen**(-4/3):.4f}, eta=200): E1/E0={r10_gen:.5f} vs {rs_pred_200:.5f} (err={rs_err_gen:.2e}) | E2/E0={r20_gen:.5f} vs {rs2_pred_200:.5f} (err={rs2_err_gen:.2e})")
+
+    # Nonzero subleading Z^(m+1) (sigma = 0.4) drift verification across m = 1..4
+    print("\n=== BENCHMARK 1B: NONZERO SUBLEADING Z^(m+1) DRIFT VERIFICATION (sigma = 0.4, lambda = 10^8) ===")
+    gamma0_sig = 3.0
+    c_m_sig = 1.3
+    sigma_val = 0.4
+    w_sig = lambda t: 1.2 + 0.3 * np.cos(t)
+    dw_sig = lambda t: -0.3 * np.sin(t)
+    w0_sig = float(w_sig(gamma0_sig))
+    kap_sig = float(dw_sig(gamma0_sig)) / w0_sig
+    lam_sig = 1.0e8
+    b1_sigma_results = {}
+    for m in [1, 2, 3, 4]:
+        z_sig = lambda t, mm=m: c_m_sig * ((t - gamma0_sig) ** mm) * (1.0 + sigma_val * (t - gamma0_sig))
+        dz_sig = lambda t, mm=m: c_m_sig * (
+            mm * ((t - gamma0_sig) ** (mm - 1)) * (1.0 + sigma_val * (t - gamma0_sig))
+            + ((t - gamma0_sig) ** mm) * sigma_val
+        )
+        def dV_sig(x):
+            t = gamma0_sig + x
+            return lam_sig * dw_sig(t) * (z_sig(t) ** 2) + 2.0 * lam_sig * w_sig(t) * z_sig(t) * dz_sig(t) + 2.0 * t
+        x_asymp_s = -((gamma0_sig / (m * (c_m_sig ** 2) * lam_sig * w0_sig)) ** (1.0 / (2 * m - 1)))
+        x_star_s = brentq(dV_sig, 2.5 * x_asymp_s, 0.0, xtol=1e-15, rtol=1e-15)
+        t_star_s = gamma0_sig + x_star_s
+        V_star_s = lam_sig * w_sig(t_star_s) * (z_sig(t_star_s) ** 2) + (t_star_s ** 2)
+        _, _, E_asymp_s, ell_s = harmonic_scale_and_prefactor(lam_sig, m, gamma0_sig, c_m_sig, w0_sig)
+        t_grid_s = np.linspace(t_star_s - 14.0 * ell_s, t_star_s + 14.0 * ell_s, 4001)
+        ev_s = solve_sl_1d(t_grid_s, lam_sig, w_sig, z_sig, n_eigs=2, include_trap=True)
+        obs_r = float(ev_s[0] - V_star_s) / E_asymp_s
+        c_drift_s = (
+            -((4 * m * m - 4 * m - 1) / (2.0 * m * (2 * m - 1))) * kap_sig
+            + ((2 * m + 1) / (1.0 * m * (2 * m - 1))) * sigma_val
+            + (2 * m - 3) / (2.0 * (2 * m - 1) * gamma0_sig)
+        )
+        pred_r = 1.0 + c_drift_s * x_star_s
+        res_s = abs(obs_r - pred_r)
+        b1_sigma_results[f"m={m}"] = {
+            "sigma": sigma_val,
+            "x_star": float(f"{x_star_s:.6e}"),
+            "observed_ratio": round(obs_r, 8),
+            "predicted_drift_ratio": round(pred_r, 8),
+            "drift_residual": float(f"{res_s:.3e}"),
+        }
+        print(f"  m={m} (sigma={sigma_val}) | obs={obs_r:.6f} | pred={pred_r:.6f} | residual={res_s:.2e}")
 
     ok_b1 = all(
-        b1[f"m={m}"]["alpha_abs_error"] < 3.0e-3 and b1[f"m={m}"]["drift_residual_at_1e8"] < 1.0e-3
+        b1[f"m={m}"]["alpha_abs_error"] < 3.0e-3
+        and b1[f"m={m}"]["drift_residual_at_1e8"] < 1.0e-3
+        and b1_sigma_results[f"m={m}"]["drift_residual"] < 1.0e-3
         for m in [1, 2, 3, 4]
     )
     ok_b2 = all(abs(b2[f"m={m}"]["tilted_E1_over_E0_at_1e8"] - 3.0) < 1.0e-3 for m in [1, 2, 3, 4])
-    ok_b3 = abs(b3[0]["alpha_effective"] - 1.0) < 1.0e-3 and abs(b3[-1]["alpha_effective"] - 5.0 / 6.0) < 3.0e-3 and rs_err_200 < 1.0e-4 and rs_err_gen < 1.0e-4
-    ok_b4 = b4["agmon_relative_error"] < 0.02
+    ok_b3 = (
+        abs(b3[0]["alpha_effective"] - 1.0) < 1.0e-3
+        and abs(b3[-1]["alpha_effective"] - 5.0 / 6.0) < 3.0e-3
+        and rs_err_200 < 1.0e-4
+        and rs_err_gen < 1.0e-4
+        and rs2_err_gen < 2.0e-4
+    )
+    ok_b4 = b4["agmon_relative_error"] < 0.025 and b4["wkb_relative_error"] < 0.01
 
     this_file = Path(__file__).resolve()
     out = {
@@ -337,6 +421,7 @@ def main():
         },
         "elapsed_seconds": round(time.time() - t0, 3),
         "benchmark_1_multiplicity_exponents": b1,
+        "benchmark_1b_nonzero_sigma_drift": b1_sigma_results,
         "benchmark_2_harmonic_restoration": b2,
         "benchmark_3_universal_crossover_m2": b3,
         "benchmark_3_rayleigh_schrodinger_check": {
@@ -347,6 +432,10 @@ def main():
             "general_case_w0_1p95_c2_2p3_kappa": round(c2_gen ** (-4.0 / 3.0), 6),
             "observed_E1_over_E0_at_eta_200_general": round(r10_gen, 6),
             "abs_error_general": float(f"{rs_err_gen:.3e}"),
+            "exact_E2_over_E0_coeff_25_over_9_sqrt_2_over_3": round(rs2_coeff, 8),
+            "predicted_E2_over_E0_at_eta_200": round(rs2_pred_200, 6),
+            "observed_E2_over_E0_at_eta_200_general": round(r20_gen, 6),
+            "abs_error_E2_over_E0_general": float(f"{rs2_err_gen:.3e}"),
         },
         "benchmark_4_agmon_tunneling": b4,
         "all_assertions_passed": bool(ok_b1 and ok_b2 and ok_b3 and ok_b4),

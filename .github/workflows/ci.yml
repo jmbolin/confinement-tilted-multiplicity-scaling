@@ -1,4 +1,4 @@
-name: Clean Ubuntu Replay (Physics Benchmarks)
+name: Clean Ubuntu Replay (Physics Benchmarks & Vector Figures)
 
 on:
   push:
@@ -28,10 +28,14 @@ jobs:
         run: |
           python verify_physics.py | tee linux_replay_log.txt
 
+      - name: Regenerate publication vector figures
+        run: |
+          python generate_figures.py
+
       - name: Assert JSON verification output and record SHA-256
         run: |
           python -c "import json; d=json.load(open('results/physics_verification_results.json')); assert d.get('all_assertions_passed') is True, d; print('VERIFIED: all_assertions_passed =', d['all_assertions_passed'])"
-          sha256sum verify_physics.py paper/Confinement_Tilted_Multiplicity_Scaling.pdf paper/Confinement_Tilted_Multiplicity_Scaling.tex results/physics_verification_results.json | tee sha256_manifest_linux.txt
+          sha256sum verify_physics.py generate_figures.py paper/Confinement_Tilted_Multiplicity_Scaling.pdf paper/Confinement_Tilted_Multiplicity_Scaling.tex paper/fig1_m2_crossover_undershoot.pdf paper/fig2_double_well_agmon_tunneling.pdf results/physics_verification_results.json | tee sha256_manifest_linux.txt
 
       - name: Upload clean Linux replay artifacts
         uses: actions/upload-artifact@v4
@@ -41,3 +45,5 @@ jobs:
             linux_replay_log.txt
             sha256_manifest_linux.txt
             results/physics_verification_results.json
+            paper/fig1_m2_crossover_undershoot.pdf
+            paper/fig2_double_well_agmon_tunneling.pdf

@@ -1,3 +1,4 @@
-# Standalone Mathematical Physics Preprint — Reproducible Spectral Verification Dependencies
+# Standalone Mathematical Physics Preprint — Reproducible Spectral Verification & Figure Dependencies
 numpy>=1.26.0
 scipy>=1.12.0
+matplotlib>=3.8.0
